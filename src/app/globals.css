@@ -1,0 +1,31 @@
+:root {
+  --navy: #1b4675;
+  --navy-deep: #153a63;
+  --ink: #15335f;
+  --cream: #faf6eb;
+  --cream-2: #f3edda;
+  --paper: #fffdf6;
+  --gold: #c2a468;
+  --gold-soft: #dccaa0;
+  --teal: #2b9aa5;
+  --teal-deep: #1d7d89;
+  --blue: #1c5aa0;
+  --green: #2f8a57;
+  --red: #a9413d;
+  --text: #1a2433;
+  --muted: #5d6877;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  background: #edf4f7;
+  color: var(--text);
+  font-family: Roboto, system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+button, input, select, textarea { font: inherit; color: inherit; }
+a { color: inherit; }
+:focus-visible { outline: 3px solid #f2b705; outline-offset: 2px; }
+.sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }

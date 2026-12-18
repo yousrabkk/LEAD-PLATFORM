@@ -1,0 +1,161 @@
+// Reference schema for the PostgreSQL + Prisma target described in the PRD (§9–10, §12).
+// The MVP in this repo runs on a JSON file store (src/lib/db.ts); every page reads and writes
+// through that module, so moving to Prisma means re-implementing read()/mutate() and the
+// helpers in src/lib/leads.ts against this schema. This file has not been run against a database.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  SUPER_ADMIN
+  LC_ADMIN
+}
+
+enum LeadStatus {
+  NEW
+  ASSIGNED
+  CONTACTED
+  RESPONDED
+  QUALIFIED
+  APPLICATION_STARTED
+  APPROVED
+  CONVERTED
+  NOT_INTERESTED
+  UNRESPONSIVE
+  INVALID_DATA
+  LOST
+}
+
+enum InteractionType {
+  CALL
+  WHATSAPP
+  EMAIL
+  MEETING
+  NOTE
+  SYSTEM
+}
+
+model User {
+  id           String   @id @default(uuid())
+  name         String
+  email        String   @unique
+  passwordHash String
+  role         Role
+  lcId         String?
+  lc           LC?      @relation(fields: [lcId], references: [id])
+  active       Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  interactions Interaction[]
+  assignedLeads Lead[]  @relation("EpmLeads")
+}
+
+model LC {
+  id        String     @id @default(uuid())
+  name      String     @unique
+  city      String
+  cities    String[]
+  email     String     @default("")
+  active    Boolean    @default(true)
+  users     User[]
+  leads     Lead[]
+  campaigns Campaign[]
+}
+
+model Campaign {
+  id        String    @id @default(uuid())
+  name      String
+  slug      String    @unique
+  location  String    @default("")
+  startDate DateTime?
+  endDate   DateTime?
+  lcId      String?
+  lc        LC?       @relation(fields: [lcId], references: [id])
+  active    Boolean   @default(true)
+  createdAt DateTime  @default(now())
+  leads     Lead[]
+}
+
+model Lead {
+  id             String       @id @default(uuid())
+  ref            String       @unique
+  clientId       String?      @unique
+  firstName      String
+  lastName       String       @default("")
+  email          String
+  phone          String
+  phoneKey       String
+  age            Int?
+  city           String
+  lcPref         String?
+  interests      String[]
+  heardFrom      String
+  campaignId     String
+  campaign       Campaign     @relation(fields: [campaignId], references: [id])
+  source         String
+  lcId           String?
+  lc             LC?          @relation(fields: [lcId], references: [id])
+  routedBy       String
+  status         LeadStatus   @default(NEW)
+  assignedEpmId  String?
+  assignedEpm    User?        @relation("EpmLeads", fields: [assignedEpmId], references: [id])
+  followUpAt     DateTime?
+  firstContactAt DateTime?
+  consentAt      DateTime
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+  interactions   Interaction[]
+  statusHistory  StatusHistory[]
+  assignments    Assignment[]
+
+  @@index([phoneKey])
+  @@index([email])
+  @@index([lcId, status])
+  @@index([campaignId])
+}
+
+model Interaction {
+  id        String          @id @default(uuid())
+  leadId    String
+  lead      Lead            @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  userId    String?
+  user      User?           @relation(fields: [userId], references: [id])
+  userName  String
+  type      InteractionType
+  notes     String
+  createdAt DateTime        @default(now())
+}
+
+model StatusHistory {
+  id     String      @id @default(uuid())
+  leadId String
+  lead   Lead        @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  from   LeadStatus?
+  to     LeadStatus
+  by     String
+  at     DateTime    @default(now())
+}
+
+model Assignment {
+  id     String   @id @default(uuid())
+  leadId String
+  lead   Lead     @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  lcId   String?
+  rule   String
+  by     String
+  at     DateTime @default(now())
+}
+
+model AuditLog {
+  id     String   @id @default(uuid())
+  actor  String
+  action String
+  entity String
+  detail String   @default("")
+  at     DateTime @default(now())
+}
