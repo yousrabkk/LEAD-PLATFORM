@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const user = await requireUser();
-  const lc = user.lcId ? read().lcs.find((l) => l.id === user.lcId)?.name : null;
+  const lc = user.lcId ? (await read()).lcs.find((l) => l.id === user.lcId)?.name : null;
   return (
     <div className="ad">
       <header className="ad-top">

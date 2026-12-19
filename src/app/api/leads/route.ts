@@ -23,6 +23,6 @@ export async function POST(req: Request) {
   }
   const v = validateLead(body);
   if (!v.ok) return NextResponse.json({ ok: false, errors: v.errors }, { status: 422 });
-  const res = submitLead(v.value);
+  const res = await submitLead(v.value);
   return NextResponse.json(res);
 }

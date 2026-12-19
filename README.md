@@ -32,13 +32,20 @@ Use **Load 70 demo leads** on the dashboard to explore; **Remove demo data** del
 Routing order: campaign LC → LC chosen by the person → city/wilaya → interest rule → national queue.
 
 ## Data storage
-The MVP stores everything in one JSON file (`.data/db.json`, override with `DATA_DIR`). That is fine for a
-pilot on one server with a persistent disk. It will **not** persist on serverless hosts (e.g. Vercel).
-`prisma/schema.prisma` is the PostgreSQL target from the PRD; all reads/writes go through `src/lib/db.ts`
-and `src/lib/leads.ts`, so the swap is contained. That schema has not been run against a database yet.
+Data lives in Supabase Postgres (project `aiesec-lead-platform`, ref `zroqgunsxfkhkuydurab`), in the private
+`app` schema, which the Supabase Data API does not expose. The server connects with `DATABASE_URL` as the
+`app_server` role (see `.env.example`; local values go in `.env.local`). The schema is in `supabase/migrations/`.
+All reads/writes go through `src/lib/db.ts`. `prisma/schema.prisma` is the original PRD reference and is not used.
+
+`read()` loads the whole database and writes are serialized; fine for a pilot, replace with targeted
+queries if lead volume grows large.
+
+To set a new database password (e.g. for another environment), run in the Supabase SQL editor
+`alter role app_server password '<new password>';` and update `DATABASE_URL` everywhere.
 
 ## Before going live
-- Set `SESSION_SECRET`, serve over HTTPS, back up `DATA_DIR`.
+- Set `DATABASE_URL` and `SESSION_SECRET` on the host, serve over HTTPS, set up database backups
+  (the Supabase free plan has no automatic ones and pauses idle projects).
 - Agree retention/deletion rules with MCVP Marketing and IM/EM (PRD §14) — nothing deletes leads automatically.
 - Rate limiting is in-memory (per process). Put a real limiter in front if you run several instances.
 - The wilaya→LC map starts with each LC's home city only. Fill in the rest under **Local Committees**.

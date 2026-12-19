@@ -9,7 +9,7 @@ import { loadDemo, clearDemo } from "@/lib/actions";
 export default async function Dashboard({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const user = await requireUser();
   const sp = await searchParams;
-  const db = read();
+  const db = await read();
   const leads = visibleLeads(db, user);
   const st = computeStats(db, leads);
   const lcName = user.lcId ? db.lcs.find((l) => l.id === user.lcId)?.name : null;

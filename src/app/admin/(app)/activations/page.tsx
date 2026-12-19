@@ -11,7 +11,7 @@ const statusTone: Record<OfflineEvent["status"], string> = { PLANNED: "gold", IN
 const dateKey = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 const addMonths = (value: string, amount: number) => { const d = new Date(`${value}-01T12:00:00`); d.setMonth(d.getMonth() + amount); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`; };
 
-function EventForm({ event, db, lcId }: { event?: OfflineEvent; db: ReturnType<typeof read>; lcId?: string | null }) {
+function EventForm({ event, db, lcId }: { event?: OfflineEvent; db: Awaited<ReturnType<typeof read>>; lcId?: string | null }) {
   const lcs = db.lcs.filter((l) => l.active && (!lcId || l.id === lcId));
   const campaigns = db.campaigns.filter((c) => !lcId || c.lcId === lcId || !c.lcId);
   return <form action={saveActivation} className="ad-form activation-form">
@@ -27,13 +27,13 @@ function EventForm({ event, db, lcId }: { event?: OfflineEvent; db: ReturnType<t
   </form>;
 }
 
-function EventCard({ event, db, userLcId }: { event: OfflineEvent; db: ReturnType<typeof read>; userLcId?: string | null }) {
+function EventCard({ event, db, userLcId }: { event: OfflineEvent; db: Awaited<ReturnType<typeof read>>; userLcId?: string | null }) {
   const campaign = db.campaigns.find((c) => c.id === event.campaignId); const lc = db.lcs.find((l) => l.id === event.lcId); const progress = event.checklist.length ? Math.min(100, Math.round((event.checklist.filter(Boolean).length / event.checklist.length) * 100)) : 0;
   return <article className="offline-event-card" id={`event-${event.id}`}><div className="offline-event-accent" /><div className="offline-event-main"><div className="offline-event-heading"><div><span className="offline-event-date">{new Date(`${event.date}T12:00:00`).toLocaleDateString("en-GB", { weekday: "short", day: "2-digit", month: "short" })}</span><h2>{event.title}</h2></div><span className={`chip ${statusTone[event.status]}`}>{statusLabel[event.status]}</span></div><div className="offline-event-meta"><span>⌖ {event.location || "Location pending"}</span><span>University: {event.university || "Pending"}</span><span>LC: {lc?.name?.replace("AIESEC in ", "") ?? "National"}</span></div><div className="offline-event-stats"><span><b>{event.expectedAttendance}</b> expected</span><span><b>{event.confirmedAttendance}</b> confirmed</span><span><b>{event.actualAttendance}</b> attended</span><span><b>{event.tasks.length}</b> tasks</span></div><div className="offline-progress"><div><span>Preparation progress</span><b>{progress}%</b></div><i><em style={{ width: `${progress}%` }} /></i></div><div className="offline-event-footer"><span className="muted small">{campaign?.name ?? "Campaign pending"}</span><div className="offline-actions"><a href={`/?c=${campaign?.slug ?? ""}&s=event`} className="ad-btn ghost sm">Registration link</a><details><summary className="ad-btn ghost sm">Edit</summary><div className="ad-card activation-edit"><EventForm event={event} db={db} lcId={userLcId} /></div></details></div></div></div></article>;
 }
 
 export default async function Activations({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  const user = await requireUser(["SUPER_ADMIN", "LC_ADMIN"]); const db = read(); const sp = await searchParams;
+  const user = await requireUser(["SUPER_ADMIN", "LC_ADMIN"]); const db = await read(); const sp = await searchParams;
   const view = val(sp.view) === "list" ? "list" : "calendar"; const month = /^\d{4}-\d{2}$/.test(val(sp.month)) ? val(sp.month) : new Date().toISOString().slice(0, 7); const q = val(sp.q).toLowerCase(); const lcFilter = val(sp.lc); const campaignFilter = val(sp.campaign); const universityFilter = val(sp.university).toLowerCase(); const statusFilter = val(sp.status); const from = val(sp.from); const to = val(sp.to);
   const scope = db.events.filter((event) => user.role === "SUPER_ADMIN" || event.lcId === user.lcId);
   const filtered = scope.filter((event) => { const campaign = db.campaigns.find((c) => c.id === event.campaignId); const lc = db.lcs.find((l) => l.id === event.lcId); const text = `${event.title} ${event.location} ${event.university} ${campaign?.name ?? ""}`.toLowerCase(); return (!q || text.includes(q)) && (!lcFilter || event.lcId === lcFilter) && (!campaignFilter || event.campaignId === campaignFilter) && (!universityFilter || event.university.toLowerCase().includes(universityFilter)) && (!statusFilter || event.status === statusFilter) && (!from || event.date >= from) && (!to || event.date <= to) && (!lcFilter || lc?.id === lcFilter); }).sort((a, b) => a.date.localeCompare(b.date));

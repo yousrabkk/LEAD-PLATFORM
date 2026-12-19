@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 export default async function SignupPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   if (await getUser()) redirect("/admin");
   const sp = await searchParams;
-  const taken = read().users.length > 0;
+  const taken = (await read()).users.length > 0;
   if (taken) {
     return (
       <main className="au-card">

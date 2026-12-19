@@ -74,7 +74,7 @@ const refCode = (n: number) => "ALG-" + String(n).padStart(5, "0");
 export interface SubmitResult { ok: true; ref: string; duplicate: boolean; firstName: string; lcName: string | null }
 
 /** Creates the lead, applies duplicate rule + routing, writes audit trail. */
-export function submitLead(v: Extract<Validation, { ok: true }>["value"]): SubmitResult {
+export function submitLead(v: Extract<Validation, { ok: true }>["value"]): Promise<SubmitResult> {
   return mutate((db) => {
     // idempotency for offline-queue retries
     if (v.clientId) {

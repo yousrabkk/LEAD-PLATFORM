@@ -4,7 +4,7 @@ import { fmt } from "@/components/admin";
 
 export default async function Audit() {
   await requireUser(["SUPER_ADMIN"]);
-  const rows = [...read().audit].reverse().slice(0, 300);
+  const rows = [...(await read()).audit].reverse().slice(0, 300);
   return (
     <>
       <div className="ad-head"><div><h1>Audit log</h1><p className="lede">Assignments, status changes and configuration changes. Showing the latest {rows.length}.</p></div></div>

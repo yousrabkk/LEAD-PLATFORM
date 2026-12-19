@@ -27,7 +27,7 @@ function CampaignForm({ c, lcs, fixedLcId }: { c?: { id: string; name: string; s
 export default async function Campaigns({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const user = await requireUser(["SUPER_ADMIN", "LC_ADMIN"]);
   const sp = await searchParams;
-  const db = read();
+  const db = await read();
   const lcs = db.lcs.filter((l) => l.active && (user.role === "SUPER_ADMIN" || l.id === user.lcId)).map((l) => ({ id: l.id, name: l.name }));
   const campaigns = user.role === "SUPER_ADMIN" ? db.campaigns : db.campaigns.filter((c) => c.lcId === user.lcId);
   return (

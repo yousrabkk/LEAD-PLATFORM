@@ -16,8 +16,8 @@ const cell = (v: unknown) => {
 export async function GET() {
   const user = await getUser();
   if (!user) return new NextResponse("Forbidden", { status: 403 });
-  const db = read();
-  mutate((d) => audit(d, user.name, "leads.exported", "CSV", user.role));
+  const db = await read();
+  await mutate((d) => audit(d, user.name, "leads.exported", "CSV", user.role));
   const rows = visibleLeads(db, user).sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   const head = ["Reference","Created","First name","Last name","Email","Phone","Age","City","Interests","Heard from","Campaign","Source","LC","Routed by","Status"];
   const lines = [head.map(cell).join(",")];

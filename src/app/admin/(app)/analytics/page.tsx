@@ -6,7 +6,7 @@ import { Bars, val } from "@/components/admin";
 
 const pct = (n: number, d: number) => d ? Math.round(n / d * 1000) / 10 : 0;
 export default async function AnalyticsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  const user = await requireUser(["SUPER_ADMIN", "LC_ADMIN"]); const db = read(); const sp = await searchParams;
+  const user = await requireUser(["SUPER_ADMIN", "LC_ADMIN"]); const db = await read(); const sp = await searchParams;
   const preset = val(sp.range) || "all"; const today = new Date(); const iso = (d: Date) => d.toISOString().slice(0, 10); let from = ""; let to = iso(today);
   if (preset === "7d") { const d = new Date(today); d.setDate(d.getDate() - 6); from = iso(d); }
   if (preset === "30d") { const d = new Date(today); d.setDate(d.getDate() - 29); from = iso(d); }

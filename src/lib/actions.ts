@@ -25,14 +25,14 @@ export async function signupAdmin(f: FormData) {
   const name = s(f, "name", 100), email = s(f, "email", 160).toLowerCase();
   const pw = String(f.get("password") ?? ""), pw2 = String(f.get("confirm") ?? "");
   const back = (e: string) => go("/admin/signup", "err", e);
-  if (read().users.length > 0) back("An administrator already exists. Ask the National Admin to create your account.");
+  if ((await read()).users.length > 0) back("An administrator already exists. Ask the National Admin to create your account.");
   if (name.length < 2) back("Enter your full name.");
   if (!EMAIL.test(email)) back("Enter a valid email address.");
   if (pw.length < 10) back("Use a password with at least 10 characters.");
   if (pw !== pw2) back("The two passwords don't match.");
   if (!rateLimit("signup:" + (await clientIp()), 10, 600000)) back("Too many attempts. Try again in a few minutes.");
   const id = uid();
-  const created = mutate((db) => {
+  const created = await mutate((db) => {
     if (db.users.length > 0) return false; // lost a race
     db.users.push({ id, name, email, passwordHash: hashPassword(pw), role: "SUPER_ADMIN", lcId: null, active: true, createdAt: now() });
     audit(db, name, "user.created", email, "First National Admin (self sign-up)");
@@ -47,13 +47,13 @@ export async function login(f: FormData) {
   const email = s(f, "email", 160).toLowerCase(), pw = String(f.get("password") ?? "");
   const key = "login:" + email + ":" + (await clientIp());
   if (!rateLimit(key, 8, 10 * 60000)) go("/admin/login", "err", "Too many failed attempts. Try again in 10 minutes.");
-  const u = read().users.find((x) => x.email === email);
+  const u = (await read()).users.find((x) => x.email === email);
   // run a hash either way to keep timing similar
   const ok = u ? verifyPassword(pw, u.passwordHash) : (verifyPassword(pw, "scrypt$00$00"), false);
   if (!u || !ok || !u.active) go("/admin/login", "err", "That email and password don't match an active account.");
   resetLimit(key);
   await createSession(u!.id);
-  mutate((db) => audit(db, u!.name, "auth.login", u!.email));
+  await mutate((db) => audit(db, u!.name, "auth.login", u!.email));
   redirect("/admin");
 }
 
@@ -68,7 +68,7 @@ export async function updateLead(leadId: string, f: FormData) {
   const back = `/admin/leads/${leadId}`;
   const to = s(f, "status", 40) as Status, note = s(f, "note", 2000), type = s(f, "type", 20);
   const epmId = s(f, "epmId", 60), followUpAt = s(f, "followUpAt", 10);
-  mutate((db) => {
+  await mutate((db) => {
     const lead = db.leads.find((l) => l.id === leadId);
     if (!lead || !canSeeLead(user, lead)) return;
     if (f.has("epmId")) {
@@ -100,7 +100,7 @@ export async function updateLead(leadId: string, f: FormData) {
 
 export async function updateLeadStatus(leadId: string, status: string) {
   const user = await requireUser(["SUPER_ADMIN", "LC_ADMIN"]);
-  mutate((db) => {
+  await mutate((db) => {
     const lead = db.leads.find((l) => l.id === leadId);
     const to = status as Status;
     if (!lead || !canSeeLead(user, lead) || !(ALL_STATUSES as readonly string[]).includes(to)) return;
@@ -113,7 +113,7 @@ export async function updateLeadStatus(leadId: string, status: string) {
 
 export async function assignEpm(leadId: string, epmId: string) {
   const user = await requireUser(["SUPER_ADMIN", "LC_ADMIN"]);
-  mutate((db) => {
+  await mutate((db) => {
     const lead = db.leads.find((l) => l.id === leadId);
     const epm = db.users.find((u) => u.id === epmId && u.active && u.role === "LC_ADMIN");
     if (!lead || !canSeeLead(user, lead) || !epm || (user.role === "LC_ADMIN" && epm.lcId !== user.lcId)) return;
@@ -127,7 +127,7 @@ export async function assignEpm(leadId: string, epmId: string) {
 export async function reassignLead(leadId: string, f: FormData) {
   const user = await requireUser(["SUPER_ADMIN"]);
   const lcId = s(f, "lcId", 60);
-  mutate((db) => {
+  await mutate((db) => {
     const lead = db.leads.find((l) => l.id === leadId);
     if (!lead) return;
     const lc = db.lcs.find((l) => l.id === lcId);
@@ -150,7 +150,7 @@ export async function saveCampaign(f: FormData) {
   const requestedLcId = s(f, "lcId", 60) || null;
   const lcId = user.role === "LC_ADMIN" ? user.lcId : requestedLcId;
   if (user.role === "LC_ADMIN" && !lcId) go("/admin/campaigns", "err", "Your account is not assigned to an LC.");
-  const res = mutate((db) => {
+  const res = await mutate((db) => {
     let slug = slugify(s(f, "slug", 60) || name) || "campaign";
     const existing = id ? db.campaigns.find((c) => c.id === id) : undefined;
     if (!existing) { let base = slug, n = 2; while (db.campaigns.some((c) => c.slug === slug)) slug = base + "-" + n++; }
@@ -177,7 +177,7 @@ export async function saveCampaign(f: FormData) {
 }
 export async function toggleCampaign(id: string) {
   const user = await requireUser(["SUPER_ADMIN", "LC_ADMIN"]);
-  mutate((db) => {
+  await mutate((db) => {
     const c = db.campaigns.find((x) => x.id === id);
     if (!c || c.slug === "general" || (user.role === "LC_ADMIN" && c.lcId !== user.lcId)) return;
     c.active = !c.active;
@@ -193,7 +193,7 @@ export async function saveActivation(f: FormData) {
   const status = s(f, "status", 30) as ActivationStatus;
   if (title.length < 3 || !/^\d{4}-\d{2}-\d{2}$/.test(date)) go("/admin/activations", "err", "Add an activation title and valid date.");
   if (!["PLANNED", "IN_PROGRESS", "READY", "COMPLETED", "CANCELLED"].includes(status)) go("/admin/activations", "err", "Choose a valid activation status.");
-  mutate((db) => {
+  await mutate((db) => {
     const requestedLc = s(f, "lcId", 60) || null;
     const lcId = user.role === "LC_ADMIN" ? user.lcId : requestedLc;
     const existing = id ? db.events.find((e) => e.id === id) : undefined;
@@ -225,7 +225,7 @@ export async function saveActivation(f: FormData) {
 export async function updateActivationDate(eventId: string, date: string) {
   const user = await requireUser(["SUPER_ADMIN", "LC_ADMIN"]);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return;
-  mutate((db) => {
+  await mutate((db) => {
     const event = db.events.find((item) => item.id === eventId);
     if (!event || (user.role === "LC_ADMIN" && event.lcId !== user.lcId)) return;
     const previousDate = event.date;
@@ -245,7 +245,7 @@ export async function saveLC(f: FormData) {
   if (name.length < 3) go("/admin/lcs", "err", "Give the LC a name.");
   const cities = f.getAll("cities").map(String).filter((c) => (WILAYAS as readonly string[]).includes(c));
   if (city && (WILAYAS as readonly string[]).includes(city) && !cities.includes(city)) cities.push(city);
-  mutate((db) => {
+  await mutate((db) => {
     const data = { name, city, cities, email: s(f, "email", 160) };
     const ex = id ? db.lcs.find((l) => l.id === id) : undefined;
     if (ex) { Object.assign(ex, data); audit(db, user.name, "lc.updated", name); }
@@ -256,7 +256,7 @@ export async function saveLC(f: FormData) {
 }
 export async function toggleLC(id: string) {
   const user = await requireUser(["SUPER_ADMIN"]);
-  mutate((db) => {
+  await mutate((db) => {
     const l = db.lcs.find((x) => x.id === id);
     if (!l) return;
     l.active = !l.active;
@@ -269,7 +269,7 @@ export async function toggleLC(id: string) {
 // ---------- routing ----------
 export async function saveInterestRoutes(f: FormData) {
   const user = await requireUser(["SUPER_ADMIN"]);
-  mutate((db) => {
+  await mutate((db) => {
     const m: Record<string, string> = {};
     for (const i of INTEREST_VALUES) {
       const v = s(f, "interest_" + i, 60);
@@ -283,7 +283,7 @@ export async function saveInterestRoutes(f: FormData) {
 export async function assignQueue() {
   const user = await requireUser(["SUPER_ADMIN"]);
   const { routeLead } = await import("./routing");
-  const n = mutate((db) => {
+  const n = await mutate((db) => {
     let n = 0;
     for (const l of db.leads.filter((x) => !x.lcId)) {
       const r = routeLead(db, { campaignId: l.campaignId, city: l.city, lcPref: l.lcPref, interests: l.interests });
@@ -311,7 +311,7 @@ export async function createUser(f: FormData) {
   if (pw.length < 10) go("/admin/users", "err", "Use a password with at least 10 characters.");
   if (!ROLES.some((r) => r.value === role)) go("/admin/users", "err", "Choose a role.");
   if (role === "LC_ADMIN" && !lcId) go("/admin/users", "err", "Choose the LC this person belongs to.");
-  const ok = mutate((db) => {
+  const ok = await mutate((db) => {
     if (db.users.some((u) => u.email === email)) return false;
     db.users.push({ id: uid(), name, email, passwordHash: hashPassword(pw), role, lcId: role === "LC_ADMIN" ? lcId : null, active: true, createdAt: now() });
     audit(db, admin.name, "user.created", email, role);
@@ -324,7 +324,7 @@ export async function createUser(f: FormData) {
 export async function toggleUser(id: string) {
   const admin = await requireUser(["SUPER_ADMIN"]);
   if (id === admin.id) go("/admin/users", "err", "You can't deactivate your own account.");
-  mutate((db) => {
+  await mutate((db) => {
     const u = db.users.find((x) => x.id === id);
     if (!u) return;
     u.active = !u.active;
@@ -341,7 +341,7 @@ export async function saveStories(f: FormData) {
     const v = s(f, k, 500);
     return /^https:\/\//i.test(v) ? v : "";
   };
-  mutate((db) => {
+  await mutate((db) => {
     db.settings.stories = { main: url("main"), volunteering: url("volunteering"), teaching: url("teaching"), talent: url("talent") };
     audit(db, user.name, "content.updated", "story videos");
   });
@@ -352,14 +352,14 @@ export async function saveStories(f: FormData) {
 // ---------- demo ----------
 export async function loadDemo() {
   const user = await requireUser(["SUPER_ADMIN"]);
-  mutate((db) => addDemoLeads(db, 70));
+  await mutate((db) => addDemoLeads(db, 70));
   void user;
   revalidatePath("/admin", "layout");
   go("/admin", "msg", "70 demo leads added. Remove them any time from Settings → Demo data.");
 }
 export async function clearDemo() {
   await requireUser(["SUPER_ADMIN"]);
-  mutate((db) => removeDemo(db));
+  await mutate((db) => removeDemo(db));
   revalidatePath("/admin", "layout");
   go("/admin", "msg", "Demo leads removed.");
 }

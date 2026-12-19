@@ -7,7 +7,7 @@ import { Flash, fmtDay, val } from "@/components/admin";
 export default async function Users({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const me = await requireUser(["SUPER_ADMIN"]);
   const sp = await searchParams;
-  const db = read();
+  const db = await read();
   return (
     <>
       <div className="ad-head"><div><h1>Users</h1><p className="lede">Create Super Admin accounts or assign an LC Admin to one Local Committee. LC Admins only see their own leads.</p></div></div>

@@ -6,7 +6,7 @@ import { Flash, val } from "@/components/admin";
 export default async function Content({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   await requireUser(["SUPER_ADMIN"]);
   const sp = await searchParams;
-  const s = read().settings.stories;
+  const s = (await read()).settings.stories;
   const F = ({ k, label }: { k: keyof typeof s; label: string }) => (
     <div className="ad-field"><label htmlFor={k}>{label}</label><input id={k} type="url" name={k} defaultValue={s[k]} placeholder="https://www.youtube.com/watch?v=…" maxLength={500} /></div>
   );

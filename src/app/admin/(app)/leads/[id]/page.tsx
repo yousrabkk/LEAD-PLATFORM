@@ -11,7 +11,7 @@ export default async function LeadPage({ params, searchParams }: { params: Promi
   const user = await requireUser(["SUPER_ADMIN", "LC_ADMIN"]);
   const { id } = await params;
   const sp = await searchParams;
-  const db = read();
+  const db = await read();
   const lead = db.leads.find((l) => l.id === id);
   if (!lead || !canSeeLead(user, lead)) notFound();
   const lc = db.lcs.find((l) => l.id === lead.lcId);

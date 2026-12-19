@@ -25,7 +25,7 @@ function LCForm({ lc }: { lc?: { id: string; name: string; city: string; cities:
 export default async function LCs({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   await requireUser(["SUPER_ADMIN"]);
   const sp = await searchParams;
-  const db = read();
+  const db = await read();
   return (
     <>
       <div className="ad-head"><div><h1>Local Committees</h1><p className="lede">The directory the routing engine assigns leads to. Inactive LCs never receive new leads.</p></div></div>

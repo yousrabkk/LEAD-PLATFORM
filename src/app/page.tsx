@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 export default async function Home({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const sp = await searchParams;
   const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? "";
-  const db = read();
+  const db = await read();
   const wanted = one(sp.c).toLowerCase().slice(0, 60);
   const campaign = db.campaigns.find((c) => c.slug === wanted && c.active)?.slug ?? "general";
   const srcRaw = one(sp.s);

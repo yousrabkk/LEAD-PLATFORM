@@ -8,7 +8,7 @@ import { Flash, val } from "@/components/admin";
 export default async function Routing({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   await requireUser(["SUPER_ADMIN"]);
   const sp = await searchParams;
-  const db = read();
+  const db = await read();
   const queue = db.leads.filter((l) => !l.lcId).length;
   const uncovered = db.lcs.filter((l) => l.active && l.cities.length === 0).length;
   return (

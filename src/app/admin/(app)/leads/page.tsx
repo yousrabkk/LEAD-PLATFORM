@@ -12,7 +12,7 @@ export default async function Leads({ searchParams }: { searchParams: Promise<Re
 /*
   const user = await requireUser(["SUPER_ADMIN", "LC_ADMIN"]);
   const sp = await searchParams;
-  const db = read();
+  const db = await read();
   const q = val(sp.q).trim().toLowerCase(), status = val(sp.status), lc = val(sp.lc), camp = val(sp.campaign), interest = val(sp.interest);
   const from = val(sp.from), to = val(sp.to);
   const page = Math.max(1, parseInt(val(sp.page)) || 1);

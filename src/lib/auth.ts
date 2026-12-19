@@ -22,17 +22,17 @@ export function verifyPassword(pw: string, stored: string) {
   return crypto.timingSafeEqual(expected, actual);
 }
 
-function secret() {
-  return process.env.SESSION_SECRET || read().meta.secret;
+async function secret() {
+  return process.env.SESSION_SECRET || (await read()).meta.secret;
 }
-function sign(payload: string) {
-  return crypto.createHmac("sha256", secret()).update(payload).digest("base64url");
+async function sign(payload: string) {
+  return crypto.createHmac("sha256", await secret()).update(payload).digest("base64url");
 }
 
 export async function createSession(userId: string) {
   const payload = Buffer.from(JSON.stringify({ uid: userId, exp: Math.floor(Date.now() / 1000) + TTL })).toString("base64url");
   const jar = await cookies();
-  jar.set(COOKIE, `${payload}.${sign(payload)}`, {
+  jar.set(COOKIE, `${payload}.${await sign(payload)}`, {
     httpOnly: true,
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",
@@ -49,13 +49,13 @@ export const getUser = cache(async (): Promise<User | null> => {
   if (!raw) return null;
   const [payload, sig] = raw.split(".");
   if (!payload || !sig) return null;
-  const good = sign(payload);
+  const good = await sign(payload);
   const a = Buffer.from(sig), b = Buffer.from(good);
   if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return null;
   try {
     const { uid, exp } = JSON.parse(Buffer.from(payload, "base64url").toString());
     if (exp < Date.now() / 1000) return null;
-    const u = read().users.find((x) => x.id === uid);
+    const u = (await read()).users.find((x) => x.id === uid);
     return u && u.active ? u : null;
   } catch {
     return null;

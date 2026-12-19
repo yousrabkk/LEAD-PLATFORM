@@ -6,7 +6,7 @@ import CrmBoard from "@/components/CrmBoard";
 import Link from "next/link";
 
 export default async function CrmPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  const user = await requireUser(["SUPER_ADMIN", "LC_ADMIN"]); const db = read(); const sp = await searchParams;
+  const user = await requireUser(["SUPER_ADMIN", "LC_ADMIN"]); const db = await read(); const sp = await searchParams;
   const q = String(sp.q ?? "").toLowerCase(); const status = String(sp.status ?? ""); const campaign = String(sp.campaign ?? "");
   let leads = visibleLeads(db, user);
   if (q) leads = leads.filter((l) => `${l.firstName} ${l.lastName} ${l.email} ${l.phone} ${l.ref}`.toLowerCase().includes(q));
