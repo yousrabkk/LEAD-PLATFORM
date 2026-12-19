@@ -142,3 +142,11 @@ fieldset.lp-field { border: 0; padding: 0; margin: 0 0 calc(var(--p) * 10); min-
 .lp-dialog .soon { display: grid; place-items: center; text-align: center; aspect-ratio: 16 / 9; background: #f1ead6 url(/assets/video.jpg) center / cover no-repeat; position: relative; }
 .lp-dialog .soon p { margin: 0; padding: 14px 18px; background: rgba(250, 246, 235, 0.95); border: 1px solid var(--gold); border-radius: 6px; max-width: 80%; line-height: 1.45; font-size: 15px; }
 .lp-dialog .close { margin-top: 14px; width: 100%; height: 44px; border: 1px solid var(--gold); border-radius: 6px; background: linear-gradient(#245c93, #173f6b); color: #fff; font-weight: 700; cursor: pointer; }
+
+/* wide screens: the middle section spans the whole window (no side tile strips) */
+@media (min-width: 900px) {
+  .lp-body { padding: 0; }
+  .lp-body::before, .lp-body::after { display: none; }
+  .lp-ribbon { margin-left: 0; margin-right: 0; }
+  .lp-media { justify-content: center; padding-left: 0; }
+}
