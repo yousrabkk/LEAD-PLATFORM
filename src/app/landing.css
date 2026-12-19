@@ -4,13 +4,12 @@
   --p: calc(100cqw / 640);
   --fs: max(13px, calc(var(--p) * 12.5));
   container-type: inline-size;
-  width: min(100%, 640px);
-  margin: 0 auto;
+  width: 100%;
   background: #f7fafb;
   position: relative;
-  box-shadow: 0 0 60px rgba(0, 0, 0, 0.35);
 }
 .lp-top {
+  --p: min(calc(100cqw / 640), 1.5px); /* keeps the header compact on wide screens */
   height: calc(var(--p) * 48);
   background: #fff;
   display: flex; align-items: center; justify-content: space-between;
